@@ -73,7 +73,7 @@ Every block retains conventional residual attention and feed-forward paths along
 Clone the repository and install it in editable mode:
 
 ```bash
-git clone <your-repository-url>
+git clone https://github.com/pen-alchemist/PHASE-homunculusAI
 cd homunculusAI
 python -m pip install -e .
 ```
