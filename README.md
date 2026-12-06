@@ -74,7 +74,7 @@ Clone the repository and install it in editable mode:
 
 ```bash
 git clone https://github.com/pen-alchemist/PHASE-homunculusAI
-cd homunculusAI
+cd PHASE-homunculusAI
 python -m pip install -e .
 ```
 
