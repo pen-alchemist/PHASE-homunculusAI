@@ -97,7 +97,11 @@ class PlasmaOperator(nn.Module):
         key = self.key(x)
         value = self.value(x)
         scores = query @ key.transpose(-2, -1) / math.sqrt(features)
-        valid = torch.ones((batch, nodes), dtype=torch.bool, device=x.device) if mask is None else mask
+        valid = (
+            torch.ones((batch, nodes), dtype=torch.bool, device=x.device)
+            if mask is None
+            else mask
+        )
         scores = scores.masked_fill(~valid.unsqueeze(1), torch.finfo(scores.dtype).min)
         if causal:
             future = torch.triu(

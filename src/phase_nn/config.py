@@ -1,3 +1,4 @@
+import math
 from dataclasses import dataclass
 
 
@@ -19,7 +20,7 @@ class MatterStateConfig:
             raise ValueError("n_heads must be positive and divide d_model")
         if self.dynamics_steps < 1 or self.plasma_top_k < 1:
             raise ValueError("dynamics_steps and plasma_top_k must be positive")
-        if not 0.0 <= self.dropout < 1.0:
+        if not math.isfinite(self.dropout) or not 0.0 <= self.dropout < 1.0:
             raise ValueError("dropout must be in [0, 1)")
-        if self.gas_temperature < 0.0:
+        if not math.isfinite(self.gas_temperature) or self.gas_temperature < 0.0:
             raise ValueError("gas_temperature must be non-negative")

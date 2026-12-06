@@ -191,6 +191,11 @@ homunculusAI/
 │   ├── phase.py                 # Phase controller and residual dynamics block
 │   ├── language.py              # Causal language model and generation
 │   └── regularizers.py          # Phase entropy and load balancing
+├── tests/
+│   ├── unit/                    # Isolated operator, config, block, and LM unit tests
+│   ├── integration/             # Block-regularizer and training-checkpoint tests
+│   ├── e2e/                     # CLI training and generation workflow tests
+│   └── security/                # Static (SAST/secrets) and dynamic security tests
 ├── DEVELOPMENT_PLAN.md          # Full research and engineering roadmap
 └── pyproject.toml
 ```
@@ -220,6 +225,33 @@ See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for the mathematical motivation, 
 - No pretrained checkpoints, benchmark results, or modality adapters are included.
 - Physical analogies are design inspiration; learned phases may not correspond to interpretable physical behavior.
 - Claims of novelty or improvement require literature review and controlled experiments.
+
+## Testing and security
+
+Install optional development tools (`pytest`, `pytest-cov`, `coverage`, `ruff`) and run the test pyramid and local security checks:
+
+```bash
+python -m pip install -e ".[dev]"
+
+# Full suite with line and branch coverage
+python -m pytest --cov=src/phase_nn --cov=examples --cov-report=term-missing
+
+# Individual test pyramid layers
+python -m pytest -m unit
+python -m pytest -m integration
+python -m pytest -m e2e
+
+# Security autotests (static SAST/secrets/supply-chain + dynamic isolation/fuzzing/deserialization)
+python -m pytest -m security
+python -m pytest -m security_static
+python -m pytest -m security_dynamic
+
+# Static lint & security rules
+python -m ruff check .
+python -m ruff check --select S src examples
+```
+
+The static security tests work locally both **with** installed tools (such as `ruff`, and optionally `bandit` / `pip-audit`) and **without** external security tools via built-in Python AST, regex, Trojan-Source Unicode, and metadata scanners.
 
 ## Contributing
 

@@ -5,13 +5,13 @@ from .phase import PHASE_NAMES, MatterStateBlock, PhaseController
 from .regularizers import phase_balance_loss, phase_entropy
 
 __all__ = [
+    "PHASE_NAMES",
     "GasOperator",
     "LanguageModelConfig",
     "LiquidOperator",
     "MatterStateBlock",
     "MatterStateConfig",
     "PHASELanguageModel",
-    "PHASE_NAMES",
     "PhaseController",
     "PlasmaOperator",
     "SolidOperator",

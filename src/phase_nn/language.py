@@ -1,3 +1,4 @@
+import math
 from dataclasses import dataclass, field
 
 import torch
@@ -39,6 +40,8 @@ class PHASELanguageModel(nn.Module):
     ) -> tuple[torch.Tensor, torch.Tensor | None, dict[str, torch.Tensor]]:
         if tokens.ndim != 2 or tokens.dtype != torch.long:
             raise ValueError("tokens must be an integer tensor with shape [batch, sequence]")
+        if tokens.shape[0] < 1 or tokens.shape[1] < 1:
+            raise ValueError("tokens must be non-empty")
         if tokens.shape[1] > self.config.context_length:
             raise ValueError("Input sequence exceeds context_length")
         positions = torch.arange(tokens.shape[1], device=tokens.device)
@@ -50,8 +53,8 @@ class PHASELanguageModel(nn.Module):
         logits = self.lm_head(self.final_norm(x))
         loss = None
         if targets is not None:
-            if targets.shape != tokens.shape:
-                raise ValueError("targets must have the same shape as tokens")
+            if targets.shape != tokens.shape or targets.dtype != torch.long:
+                raise ValueError("targets must be an integer tensor with the same shape as tokens")
             loss = F.cross_entropy(logits.flatten(0, 1), targets.flatten())
         diagnostics = {"phase_weights": torch.stack(block_weights, dim=0)}
         return logits, loss, diagnostics
@@ -64,8 +67,21 @@ class PHASELanguageModel(nn.Module):
         temperature: float = 1.0,
         top_k: int | None = None,
     ) -> torch.Tensor:
-        if temperature <= 0.0:
+        if not math.isfinite(temperature) or temperature <= 0.0:
             raise ValueError("temperature must be positive")
+        if max_new_tokens < 0:
+            raise ValueError("max_new_tokens cannot be negative")
+        if top_k is not None and top_k < 1:
+            raise ValueError("top_k must be positive")
+        if (
+            tokens.ndim != 2
+            or tokens.dtype != torch.long
+            or tokens.shape[0] < 1
+            or tokens.shape[1] < 1
+        ):
+            raise ValueError(
+                "tokens must be a non-empty integer tensor with shape [batch, sequence]"
+            )
         self.eval()
         for _ in range(max_new_tokens):
             context = tokens[:, -self.config.context_length :]

@@ -5,3 +5,6 @@ build/
 dist/
 .venv/
 artifacts/
+.coverage
+.pytest_cache/
+.ruff_cache/

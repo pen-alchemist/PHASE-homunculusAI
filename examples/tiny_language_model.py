@@ -6,9 +6,9 @@ from pathlib import Path
 import torch
 
 from phase_nn import (
+    PHASE_NAMES,
     LanguageModelConfig,
     MatterStateConfig,
-    PHASE_NAMES,
     PHASELanguageModel,
     phase_balance_loss,
 )
@@ -42,6 +42,8 @@ def main() -> None:
     args = parse_args()
     if args.steps < 1 or args.batch_size < 1 or args.new_tokens < 0:
         raise ValueError("steps and batch-size must be positive; new-tokens cannot be negative")
+    if not args.prompt:
+        raise ValueError("prompt cannot be empty")
     random.seed(args.seed)
     torch.manual_seed(args.seed)
 
@@ -71,7 +73,9 @@ def main() -> None:
     final_loss = None
     for step in range(1, args.steps + 1):
         starts = torch.randint(0, len(data) - args.context_length - 1, (args.batch_size,))
-        tokens = torch.stack([data[start : start + args.context_length] for start in starts]).to(device)
+        tokens = torch.stack(
+            [data[start : start + args.context_length] for start in starts]
+        ).to(device)
         targets = torch.stack(
             [data[start + 1 : start + args.context_length + 1] for start in starts]
         ).to(device)
@@ -85,14 +89,20 @@ def main() -> None:
         initial_loss = task_loss.item() if initial_loss is None else initial_loss
         final_loss = task_loss.item()
         if step == 1 or step == args.steps or step % 25 == 0:
-            print(f"step={step:4d} task_loss={task_loss.item():.4f} balance_loss={balance_loss.item():.4f}")
+            print(
+                f"step={step:4d} task_loss={task_loss.item():.4f} "
+                f"balance_loss={balance_loss.item():.4f}"
+            )
 
     prompt_ids = [token_to_id[token] for token in args.prompt]
     prompt = torch.tensor([prompt_ids], dtype=torch.long, device=device)
     generated = model.generate(prompt, max_new_tokens=args.new_tokens, temperature=0.8, top_k=8)
     text = "".join(id_to_token[token] for token in generated[0].tolist())
     usage = diagnostics["phase_weights"].mean(dim=(0, 1, 2, 3)).cpu()
-    print("phase_usage=" + ", ".join(f"{name}:{value:.3f}" for name, value in zip(PHASE_NAMES, usage)))
+    summary = ", ".join(
+        f"{name}:{value:.3f}" for name, value in zip(PHASE_NAMES, usage, strict=True)
+    )
+    print("phase_usage=" + summary)
     print("--- generated text ---")
     print(text)
     print(f"loss_change={initial_loss - final_loss:+.4f}")
