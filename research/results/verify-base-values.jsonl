@@ -1,0 +1,12 @@
+{"checkpoint": "chain-stream-37.pt", "task": "chain", "seed": 37, "length": 24, "targets": 576, "acc": 0.9166666666666666, "data_seed": 81001, "distractors": true}
+{"checkpoint": "chain-stream-37.pt", "task": "chain", "seed": 37, "length": 2048, "targets": 576, "acc": 0.22916666666666666, "data_seed": 81001, "distractors": true}
+{"checkpoint": "chain-stream-47.pt", "task": "chain", "seed": 47, "length": 24, "targets": 576, "acc": 0.9392361111111112, "data_seed": 81001, "distractors": true}
+{"checkpoint": "chain-stream-47.pt", "task": "chain", "seed": 47, "length": 2048, "targets": 576, "acc": 0.13368055555555555, "data_seed": 81001, "distractors": true}
+{"checkpoint": "chain-stream-57.pt", "task": "chain", "seed": 57, "length": 24, "targets": 576, "acc": 0.8489583333333334, "data_seed": 81001, "distractors": true}
+{"checkpoint": "chain-stream-57.pt", "task": "chain", "seed": 57, "length": 2048, "targets": 576, "acc": 0.24305555555555555, "data_seed": 81001, "distractors": true}
+{"checkpoint": "recall-stream-37.pt", "task": "recall", "seed": 37, "length": 24, "targets": 576, "acc": 0.9375, "data_seed": 81001, "distractors": true}
+{"checkpoint": "recall-stream-37.pt", "task": "recall", "seed": 37, "length": 2048, "targets": 576, "acc": 0.9027777777777778, "data_seed": 81001, "distractors": true}
+{"checkpoint": "recall-stream-47.pt", "task": "recall", "seed": 47, "length": 24, "targets": 576, "acc": 0.8854166666666666, "data_seed": 81001, "distractors": true}
+{"checkpoint": "recall-stream-47.pt", "task": "recall", "seed": 47, "length": 2048, "targets": 576, "acc": 0.8177083333333334, "data_seed": 81001, "distractors": true}
+{"checkpoint": "recall-stream-57.pt", "task": "recall", "seed": 57, "length": 24, "targets": 576, "acc": 0.9444444444444444, "data_seed": 81001, "distractors": true}
+{"checkpoint": "recall-stream-57.pt", "task": "recall", "seed": 57, "length": 2048, "targets": 576, "acc": 0.9461805555555556, "data_seed": 81001, "distractors": true}

@@ -30,6 +30,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--context-length", type=int, default=64)
     parser.add_argument("--d-model", type=int, default=64)
+    parser.add_argument("--backend", choices=("stream", "hybrid"), default="stream")
+    parser.add_argument("--memory-slots", type=int, default=32)
+    parser.add_argument("--memory-reads", type=int, choices=(1, 2), default=2)
+    parser.add_argument("--gated-transport", action="store_true")
     parser.add_argument("--new-tokens", type=int, default=120)
     parser.add_argument("--learning-rate", type=float, default=3e-3)
     parser.add_argument("--balance-weight", type=float, default=0.01)
@@ -58,7 +62,15 @@ def main() -> None:
     config = LanguageModelConfig(
         vocab_size=len(vocabulary),
         context_length=args.context_length,
-        dynamics=MatterStateConfig(d_model=args.d_model, n_heads=4, d_ff=4 * args.d_model),
+        dynamics=MatterStateConfig(
+            d_model=args.d_model,
+            n_heads=4,
+            d_ff=4 * args.d_model,
+            backend=args.backend,
+            memory_slots=args.memory_slots,
+            memory_reads=args.memory_reads,
+            gated_transport=args.gated_transport,
+        ),
     )
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = PHASELanguageModel(config).to(device)
@@ -69,16 +81,13 @@ def main() -> None:
     )
 
     model.train()
+    windows = data.unfold(0, args.context_length + 1, 1)
     initial_loss = None
     final_loss = None
     for step in range(1, args.steps + 1):
         starts = torch.randint(0, len(data) - args.context_length - 1, (args.batch_size,))
-        tokens = torch.stack(
-            [data[start : start + args.context_length] for start in starts]
-        ).to(device)
-        targets = torch.stack(
-            [data[start + 1 : start + args.context_length + 1] for start in starts]
-        ).to(device)
+        batch = windows[starts].to(device)
+        tokens, targets = batch[:, :-1], batch[:, 1:]
         _, task_loss, diagnostics = model(tokens, targets)
         balance_loss = phase_balance_loss(diagnostics["phase_weights"])
         loss = task_loss + args.balance_weight * balance_loss

@@ -14,11 +14,15 @@ def _select(weights: torch.Tensor, mask: torch.Tensor | None) -> torch.Tensor:
 
 def phase_entropy(weights: torch.Tensor, mask: torch.Tensor | None = None) -> torch.Tensor:
     selected = _select(weights, mask)
-    probabilities = selected.clamp_min(torch.finfo(weights.dtype).eps)
-    return -(probabilities * probabilities.log()).sum(dim=-1).mean()
+    if not selected.numel():
+        return selected.sum()
+    log_probabilities = selected.clamp_min(torch.finfo(weights.dtype).tiny).log()
+    return -(selected * log_probabilities).sum(dim=-1).mean()
 
 
 def phase_balance_loss(weights: torch.Tensor, mask: torch.Tensor | None = None) -> torch.Tensor:
     selected = _select(weights, mask)
+    if not selected.numel():
+        return selected.sum()
     usage = selected.mean(dim=tuple(range(selected.ndim - 1)))
     return 4.0 * ((usage - 0.25) ** 2).sum()

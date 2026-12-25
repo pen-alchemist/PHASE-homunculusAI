@@ -111,10 +111,10 @@ class PlasmaOperator(nn.Module):
         k = min(self.top_k, nodes)
         selected_scores, indices = torch.topk(scores, k, dim=-1)
         weights = F.softmax(selected_scores, dim=-1)
-        expanded_values = value.unsqueeze(1).expand(-1, nodes, -1, -1)
-        selected_values = torch.gather(
-            expanded_values, 2, indices.unsqueeze(-1).expand(-1, -1, -1, features)
-        )
+        # Index real rows directly. Gathering from an expanded [B,T,T,D] view
+        # would materialize a gradient of that size in the backward pass.
+        rows = torch.arange(batch, device=x.device)[:, None, None]
+        selected_values = value[rows, indices]
         interaction = (weights.unsqueeze(-1) * selected_values).sum(dim=2)
         if causal:
             cumulative = torch.cumsum(x * valid.unsqueeze(-1), dim=1)

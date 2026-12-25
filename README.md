@@ -19,18 +19,18 @@ PHASE is a physics-inspired neural network architecture whose latent representat
 
 The goal is not to simulate matter literally. Instead, ideas from continuum mechanics and thermodynamics become trainable inductive biases for storing, mixing, exploring, and coordinating information.
 
-> **Research preview:** This repository demonstrates the core mechanics with a small character language model. It does not yet establish language competence, a performance advantage, or architectural novelty.
+> **Research preview.** The new causal `stream` backend uses all four phases without standard self-attention. In three small CPU runs it learned two-hop associative lookup. A GRU still led the byte prediction experiment. See the [experiment report](research/REPORT.md) for controlled comparisons, limitations and reproduction commands.
 
 ## The four states
 
-| Phase | Physical inspiration | Computational role | Current operator |
+| Phase | Physical inspiration | Computational role | Streaming operator |
 | --- | --- | --- | --- |
-| **Solid** | Elastic structures | Preserve stable relationships and local structure | Learnable stiffness with neighbor coupling |
-| **Liquid** | Viscous flow | Mix context and propagate information smoothly | Diffusion plus a learned forcing term |
-| **Gas** | Diffusing particles | Spread information and explore alternatives | Learnable diffusion with optional training noise |
-| **Plasma** | Charged particles and fields | Coordinate distant nodes and route global signals | Sparse top-k interactions plus a learned field |
+| **Solid** | Persistent structure | Recall a continuation or follow a chain | Gated writes to addressed slots, up to two reads |
+| **Liquid** | Flow | Transport recent context | Per-channel interpolation or gated advection |
+| **Gas** | Dispersion | Spread information across time scales | Channel groups delayed by 2, 4 and 8 positions, optional noise |
+| **Plasma** | Fields | Coordinate distant tokens | Charge-weighted causal field |
 
-Phases are **soft distributions**, not hard module selections. Each node can combine all four operators:
+The default controller predicts a soft distribution per token. Each node can combine all four operators.
 
 $$
 \alpha_i = \operatorname{softmax}(z_i), \qquad
@@ -54,12 +54,11 @@ flowchart LR
     E --> H
     F --> H
     G --> H
-    H --> I[Causal self-attention]
-    I --> J[Feed-forward network]
+    H --> J[Feed-forward network]
     J --> K[Updated latents + phase diagnostics]
 ```
 
-Every block retains conventional residual attention and feed-forward paths alongside the physics-inspired dynamics.
+The diagram shows `stream`. The library keeps `backend="hybrid"` as the default for older configs and checkpoints. Hybrid language models retain the original local operators, dense top-k score construction, positional embeddings and residual attention. The training example defaults to `stream`. Choose `--backend hybrid` for the original example. Both language model backends now require causal dynamics. Standalone hybrid blocks can still run bidirectionally.
 
 ## Quick start
 
@@ -111,6 +110,10 @@ The corpus must be longer than `context-length + 1`; the default context length 
 | `--batch-size` | `8` | Training batch size |
 | `--context-length` | `64` | Maximum sequence length |
 | `--d-model` | `64` | Latent feature width |
+| `--backend` | `stream` | Streaming or original hybrid blocks |
+| `--memory-slots` | `32` | SOLID address dimension |
+| `--memory-reads` | `2` | Set to 1 for cheaper one-hop recall |
+| `--gated-transport` | off | Use gated previous-token LIQUID transport |
 | `--new-tokens` | `120` | Number of characters to sample |
 | `--learning-rate` | `3e-3` | AdamW learning rate |
 | `--balance-weight` | `0.01` | Weight of the phase-balancing loss |
@@ -129,6 +132,7 @@ import torch
 from phase_nn import MatterStateBlock, MatterStateConfig, PHASE_NAMES
 
 config = MatterStateConfig(
+    backend="stream",
     d_model=64,
     n_heads=4,
     d_ff=256,
@@ -151,6 +155,28 @@ print(PHASE_NAMES)                     # ('solid', 'liquid', 'gas', 'plasma')
 
 The phase-weight dimensions are `[dynamics_steps, batch, nodes, phases]`. For `PHASELanguageModel`, the dimensions are `[layers, dynamics_steps, batch, nodes, phases]`.
 
+### Stateful language modeling
+
+```python
+import torch
+from phase_nn import LanguageModelConfig, MatterStateConfig, PHASELanguageModel
+
+cfg = LanguageModelConfig(
+    vocab_size=256, context_length=64, n_layers=2,
+    dynamics=MatterStateConfig(backend="stream", d_model=32, d_ff=128),
+)
+model = PHASELanguageModel(cfg).eval()
+tokens = torch.randint(0, 256, (1, 200))
+state = None
+with torch.inference_mode():
+    for chunk in tokens.split(cfg.context_length, dim=1):
+        logits, state = model.forward_chunk(chunk, state)
+```
+
+In stream mode `context_length` limits a single call. Reuse state only for the same document, model and batch order. Start each independent sequence with `None`. Use inference mode to release old computation graphs. The state has fixed size, and retained information can fade as unrelated writes accumulate. `generate` prefills in chunks and then consumes one new token at a time.
+
+The [mathematical specification](research/STREAM.md) describes the recurrence, tiling, optional controls and memory costs.
+
 ### Configuration
 
 | Setting | Default | Purpose |
@@ -159,7 +185,12 @@ The phase-weight dimensions are `[dynamics_steps, batch, nodes, phases]`. For `P
 | `n_heads` | `4` | Attention heads; must divide `d_model` |
 | `d_ff` | `128` | Hidden width of the feed-forward network |
 | `dynamics_steps` | `1` | Iterative phase updates per block |
-| `plasma_top_k` | `8` | Neighbors retained per plasma interaction |
+| `backend` | `hybrid` | Select `stream` for causal stateful PHASE |
+| `plasma_top_k` | `8` | Neighbors retained per hybrid plasma interaction |
+| `memory_slots` | `32` | Number of stream memory slots |
+| `memory_reads` | `2` | One or two reads per step |
+| `routing` | `learned` | Soft learned, uniform or hard routing |
+| `disabled_phase` | `None` | Remove a phase by name and renormalize |
 | `dropout` | `0.0` | Dropout probability |
 | `gas_temperature` | `0.0` | Training-time gas noise; zero disables it |
 | `causal_attention` | `True` | Prevent access to future nodes |
@@ -185,10 +216,13 @@ The balance loss penalizes deviation from uniform average phase usage. It is a t
 homunculusAI/
 ├── examples/
 │   └── tiny_language_model.py   # Training, sampling, and checkpoint example
+├── benchmarks/                  # Matched models, tasks, retention and profiling
+├── research/                    # Specifications, report and raw JSONL runs
 ├── src/phase_nn/
 │   ├── config.py                # Dynamics configuration and validation
 │   ├── dynamics.py              # Solid, liquid, gas, and plasma operators
 │   ├── phase.py                 # Phase controller and residual dynamics block
+│   ├── stream.py                # Causal recurrence and tiled prefix computation
 │   ├── language.py              # Causal language model and generation
 │   └── regularizers.py          # Phase entropy and load balancing
 ├── tests/
@@ -209,10 +243,10 @@ The longer-term vision is a shared latent dynamics engine that can support langu
 - [x] Residual attention and feed-forward integration
 - [x] Causal language model with tied embeddings and top-k sampling
 - [x] Phase diagnostics and regularization helpers
-- [ ] Mathematical operator tests and synthetic benchmarks
-- [ ] Parameter- and compute-matched baselines
-- [ ] Routing, operator, and integration-step ablations
-- [ ] Adaptive computation and long-term memory
+- [x] Mathematical operator tests and synthetic benchmarks
+- [x] Small parameter- and wall-time-matched baselines
+- [x] Routing and operator ablations
+- [x] Conditional memory reads and bounded streaming state
 - [ ] Image, video, and agent adapters
 
 See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for the mathematical motivation, training strategy, evaluation program, risks, and stop criteria.
@@ -221,8 +255,8 @@ See [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for the mathematical motivation, 
 
 - The language example is intentionally tiny and character-based.
 - Dynamics use a fixed number of integration steps.
-- Plasma interactions select sparse neighbors but still materialize dense attention scores.
-- No pretrained checkpoints, benchmark results, or modality adapters are included.
+- Hybrid plasma still materializes dense scores. Streaming SOLID uses a fixed tile size and finite slot capacity.
+- The benchmarks cover small synthetic tasks and a single document. No large pretrained weights or modality adapters are included.
 - Physical analogies are design inspiration; learned phases may not correspond to interpretable physical behavior.
 - Claims of novelty or improvement require literature review and controlled experiments.
 

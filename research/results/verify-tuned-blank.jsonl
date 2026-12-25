@@ -1,0 +1,12 @@
+{"checkpoint": "chain-stream-37.pt", "task": "chain", "seed": 37, "length": 24, "targets": 576, "acc": 0.921875, "address_scale": 8.0, "suppress_repeats": true, "data_seed": 81001}
+{"checkpoint": "chain-stream-37.pt", "task": "chain", "seed": 37, "length": 2048, "targets": 576, "acc": 0.9166666666666666, "address_scale": 8.0, "suppress_repeats": true, "data_seed": 81001}
+{"checkpoint": "chain-stream-47.pt", "task": "chain", "seed": 47, "length": 24, "targets": 576, "acc": 0.9409722222222222, "address_scale": 8.0, "suppress_repeats": true, "data_seed": 81001}
+{"checkpoint": "chain-stream-47.pt", "task": "chain", "seed": 47, "length": 2048, "targets": 576, "acc": 0.9375, "address_scale": 8.0, "suppress_repeats": true, "data_seed": 81001}
+{"checkpoint": "chain-stream-57.pt", "task": "chain", "seed": 57, "length": 24, "targets": 576, "acc": 0.8472222222222222, "address_scale": 8.0, "suppress_repeats": true, "data_seed": 81001}
+{"checkpoint": "chain-stream-57.pt", "task": "chain", "seed": 57, "length": 2048, "targets": 576, "acc": 0.8489583333333334, "address_scale": 8.0, "suppress_repeats": true, "data_seed": 81001}
+{"checkpoint": "recall-stream-37.pt", "task": "recall", "seed": 37, "length": 24, "targets": 576, "acc": 0.9392361111111112, "address_scale": 8.0, "suppress_repeats": true, "data_seed": 81001}
+{"checkpoint": "recall-stream-37.pt", "task": "recall", "seed": 37, "length": 2048, "targets": 576, "acc": 0.9392361111111112, "address_scale": 8.0, "suppress_repeats": true, "data_seed": 81001}
+{"checkpoint": "recall-stream-47.pt", "task": "recall", "seed": 47, "length": 24, "targets": 576, "acc": 0.9375, "address_scale": 8.0, "suppress_repeats": true, "data_seed": 81001}
+{"checkpoint": "recall-stream-47.pt", "task": "recall", "seed": 47, "length": 2048, "targets": 576, "acc": 0.9375, "address_scale": 8.0, "suppress_repeats": true, "data_seed": 81001}
+{"checkpoint": "recall-stream-57.pt", "task": "recall", "seed": 57, "length": 24, "targets": 576, "acc": 0.9461805555555556, "address_scale": 8.0, "suppress_repeats": true, "data_seed": 81001}
+{"checkpoint": "recall-stream-57.pt", "task": "recall", "seed": 57, "length": 2048, "targets": 576, "acc": 0.9479166666666666, "address_scale": 8.0, "suppress_repeats": true, "data_seed": 81001}
